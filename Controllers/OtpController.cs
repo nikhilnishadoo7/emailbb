@@ -1,11 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using EMAIL.API1.Application.Interfaces;
 using EMAIL.API1.Application.DTOs.Request;
+using EMAIL.API1.Application.DTOs.Response;
 
 namespace EMAIL.API1.Controllers;
 
 [ApiController]
-[Route("v1/otp")]
+[Route("v1.0.1/otp")]
 public class OtpController : ControllerBase
 {
     private readonly IEmailService _emailService;
@@ -20,10 +21,14 @@ public class OtpController : ControllerBase
     {
         await _emailService.SendOtpAsync(request.Email);
 
-        return Ok(new
+        var response = new SuccessResponse<object>
         {
-            message = "OTP sent successfully"
-        });
+            Message = "OTP sent successfully",
+            RequestId = HttpContext.Items["RequestId"]?.ToString() ?? "",
+            Data = null
+        };
+
+        return Ok(response);
     }
 
     [HttpPost("verify")]
@@ -33,15 +38,23 @@ public class OtpController : ControllerBase
 
         if (!verified)
         {
-            return BadRequest(new
+            var error = new ErrorResponse
             {
-                message = "Invalid or expired OTP"
-            });
+                ErrorCode = "INVALID_OTP",
+                Message = "Invalid or expired OTP",
+                RequestId = HttpContext.Items["RequestId"]?.ToString() ?? ""
+            };
+
+            return BadRequest(error);
         }
 
-        return Ok(new
+        var response = new SuccessResponse<object>
         {
-            message = "Email verified successfully"
-        });
+            Message = "Email verified successfully",
+            RequestId = HttpContext.Items["RequestId"]?.ToString() ?? "",
+            Data = null
+        };
+
+        return Ok(response);
     }
 }

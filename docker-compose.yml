@@ -1,0 +1,61 @@
+services:
+
+  emailapi:
+    build: .
+    container_name: email-api
+    ports:
+      - "5000:8080"
+    depends_on:
+      - sqlserver
+      - rabbitmq
+    restart: unless-stopped
+    environment:
+      - ConnectionStrings__Default=Server=sqlserver;Database=EmailDb;User Id=sa;Password=$Password123!;TrustServerCertificate=True
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Queue=mail_queue
+      - EmailSettings__Username=$nikhilnishad92111@gmail.com
+      - EmailSettings__Password=$gvldhyxvsddnopak
+      - EmailSettings__SmtpServer=smtp.gmail.com
+      - EmailSettings__Port=587
+    networks:
+      - email-network
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: email-sql
+    restart: unless-stopped
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=$Password123!
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    networks:
+      - email-network
+    healthcheck:
+      test: ["CMD-SHELL", "sqlcmd -S localhost -U sa -P $Password123! -Q 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: email-rabbit
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - email-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  sql_data:
+
+networks:
+  email-network:

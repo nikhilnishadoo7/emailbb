@@ -23,10 +23,7 @@ public class RabbitMqConsumer : BackgroundService
         var host = _config["RabbitMQ:Host"] ?? "localhost";
         var queue = _config["RabbitMQ:Queue"] ?? "mail_queue";
 
-        var factory = new RabbitMQ.Client.ConnectionFactory()
-        {
-            HostName = host
-        };
+        var factory = new ConnectionFactory() { HostName = host };
 
         var connection = factory.CreateConnection();
         var channel = connection.CreateModel();
@@ -46,9 +43,9 @@ public class RabbitMqConsumer : BackgroundService
                 return;
 
             using var scope = _provider.CreateScope();
+
             var emailService = scope.ServiceProvider.GetRequiredService<IEmailService>();
 
-            // ✅ Correct
             await emailService.SendOtpAsync(emailRequest.Email);
         };
 
